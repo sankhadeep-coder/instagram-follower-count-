@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Instagram Unfollower Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        body {
+            background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            min-height: 100vh;
+            background-attachment: fixed;
+        }
+        .step-card { transition: all 0.3s ease-in-out; }
+        .hidden-step { display: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8 font-sans text-gray-800 antialiased">
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="glass-card rounded-3xl p-6 md:p-8 mb-6 shadow-2xl text-center">
+            <h1 class="text-3xl md:text-4xl font-extrabold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-pink-600 to-orange-500">
+                Instagram Cleanup Tool
+            </h1>
+            <p class="text-sm md:text-base text-gray-600 font-medium">Find out exactly who isn't following you back.</p>
+        </div>
+
+        <!-- Step 1: Upload Followers -->
+        <div id="step-1" class="step-card glass-card rounded-2xl p-6 md:p-8 shadow-lg text-center">
+            <div class="text-5xl mb-4">📂</div>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Step 1: Upload Followers</h2>
+            <p class="mb-4 text-gray-600 text-sm">Upload your <b>followers_1.html</b> file (and followers_2, etc).</p>
+            
+            <!-- Live File Tracker -->
+            <div id="follower-files-list" class="max-w-md mx-auto mb-4 text-left space-y-2"></div>
+            <div id="follower-total-box" class="hidden max-w-md mx-auto bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
+                <p id="follower-total" class="font-black text-xl text-blue-700">0 Total Followers Loaded</p>
+                <p class="text-xs text-blue-600 mt-1">⚠️ Does this match your Instagram profile? If not, click Add File again to upload the missing parts!</p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <input type="file" id="follower-input" accept=".html" class="hidden" multiple onchange="handleFileUpload(event, 'follower')">
+                <button onclick="document.getElementById('follower-input').click()" class="bg-white border-2 border-blue-500 text-blue-600 px-6 py-3 rounded-xl font-bold hover:bg-blue-50 transition-colors shadow-sm">
+                    + Add File
+                </button>
+                <button id="btn-next-follower" onclick="goToStep(2)" class="hidden bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-8 py-3 rounded-xl font-bold shadow-md hover:scale-105 transition-transform">
+                    Next Step ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Upload Following -->
+        <div id="step-2" class="step-card glass-card rounded-2xl p-6 md:p-8 shadow-lg text-center hidden-step">
+            <div class="text-5xl mb-4">🔍</div>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Step 2: Upload Following</h2>
+            <p class="mb-4 text-gray-600 text-sm">Now upload your <b>following.html</b> file.</p>
+            
+            <!-- Live File Tracker -->
+            <div id="following-files-list" class="max-w-md mx-auto mb-4 text-left space-y-2"></div>
+            <div id="following-total-box" class="hidden max-w-md mx-auto bg-purple-50 border border-purple-200 rounded-xl p-4 mb-6">
+                <p id="following-total" class="font-black text-xl text-purple-700">0 Total Following Loaded</p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <input type="file" id="following-input" accept=".html" class="hidden" multiple onchange="handleFileUpload(event, 'following')">
+                <button onclick="document.getElementById('following-input').click()" class="bg-white border-2 border-purple-500 text-purple-600 px-6 py-3 rounded-xl font-bold hover:bg-purple-50 transition-colors shadow-sm">
+                    + Add File
+                </button>
+                <button id="btn-next-following" onclick="goToStep(3)" class="hidden bg-gradient-to-r from-purple-500 to-pink-600 text-white px-8 py-3 rounded-xl font-bold shadow-md hover:scale-105 transition-transform">
+                    Next Step ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Pending Requests -->
+        <div id="step-3" class="step-card glass-card rounded-2xl p-6 md:p-8 shadow-lg text-center hidden-step">
+            <div class="text-5xl mb-4">⏳</div>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Step 3: Pending Requests <span class="text-gray-400 text-lg font-normal">(Optional)</span></h2>
+            <p class="mb-4 text-gray-600 text-sm">Upload <b>pending_follow_requests.html</b> so they aren't marked as unfollowers.</p>
+            
+            <div id="pending-files-list" class="max-w-md mx-auto mb-4 text-left space-y-2"></div>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <input type="file" id="pending-input" accept=".html" class="hidden" multiple onchange="handleFileUpload(event, 'pending')">
+                <button onclick="document.getElementById('pending-input').click()" class="bg-white border-2 border-orange-500 text-orange-600 px-6 py-3 rounded-xl font-bold hover:bg-orange-50 transition-colors shadow-sm">
+                    + Add Pending File
+                </button>
+                <button onclick="goToStep(4)" class="bg-gray-800 text-white px-8 py-3 rounded-xl font-bold shadow-md hover:scale-105 transition-transform">
+                    Run Analysis ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 4: Results -->
+        <div id="step-4" class="step-card space-y-6 hidden-step">
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <div class="bg-white p-4 rounded-xl shadow text-center border-b-4 border-blue-500">
+                    <p class="text-xs text-gray-500 font-bold uppercase">Loaded Followers</p>
+                    <p id="stat-followers" class="text-2xl font-black text-gray-800">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow text-center border-b-4 border-purple-500">
+                    <p class="text-xs text-gray-500 font-bold uppercase">Loaded Following</p>
+                    <p id="stat-following" class="text-2xl font-black text-gray-800">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow text-center border-b-4 border-orange-500">
+                    <p class="text-xs text-gray-500 font-bold uppercase">Pending Requests</p>
+                    <p id="stat-pending" class="text-2xl font-black text-gray-800">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow text-center border-b-4 border-red-500">
+                    <p class="text-xs text-gray-500 font-bold uppercase">Not Following Back</p>
+                    <p id="stat-unfollowers" class="text-2xl font-black text-red-600">0</p>
+                </div>
+            </div>
+
+            <!-- NEW: Smart Date Filter -->
+            <div class="glass-card rounded-2xl p-4 md:p-6 shadow-lg border border-indigo-200 bg-indigo-50/70">
+                <h3 class="text-lg font-bold text-indigo-900 mb-1 flex items-center"><span class="mr-2">📅</span> Smart Date Filter</h3>
+                <p class="text-xs text-indigo-700 mb-4">If your data export was limited (e.g., "Last 1 Year"), set the start date below to match. This ignores older accounts to prevent false-positive mismatch errors based on timestamps.</p>
+                <div class="flex flex-col sm:flex-row items-end gap-3">
+                    <div class="w-full sm:w-auto flex-1">
+                        <label class="block text-xs font-bold text-indigo-800 mb-1">Only analyze accounts you followed AFTER:</label>
+                        <input type="date" id="filter-date" class="block w-full rounded-xl border-indigo-200 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 p-2.5 text-sm bg-white">
+                    </div>
+                    <button onclick="applyDateFilter()" class="w-full sm:w-auto bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 active:scale-95 transition-transform shadow-md">Apply Filter</button>
+                    <button onclick="clearDateFilter()" class="w-full sm:w-auto bg-white border border-gray-300 text-gray-700 px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-50 active:scale-95 transition-transform shadow-sm">Clear</button>
+                </div>
+            </div>
+
+            <!-- Not Following Back Section -->
+            <div class="glass-card rounded-2xl p-4 md:p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-6 border-b border-gray-200 pb-4">
+                    <h2 class="text-xl md:text-2xl font-bold flex items-center">
+                        <span class="mr-2">🚫</span> The Unfollowers
+                    </h2>
+                </div>
+                
+                <div id="unfollower-list" class="grid gap-3 sm:gap-4 sm:grid-cols-2">
+                    <!-- Results injected here -->
+                </div>
+            </div>
+
+            <!-- Pending Requests Section -->
+            <div id="pending-section" class="glass-card rounded-2xl p-4 md:p-6 shadow-lg hidden">
+                <div class="flex items-center justify-between mb-6 border-b border-gray-200 pb-4">
+                    <h2 class="text-xl md:text-2xl font-bold flex items-center text-orange-600">
+                        <span class="mr-2">⏳</span> Pending Requests
+                    </h2>
+                </div>
+                
+                <div id="pending-list" class="grid gap-3 sm:gap-4 sm:grid-cols-2">
+                    <!-- Results injected here -->
+                </div>
+            </div>
+
+            <div class="mt-8 text-center">
+                <button onclick="location.reload()" class="bg-white/50 px-6 py-2 rounded-full text-gray-800 font-bold hover:bg-white transition-colors shadow-sm">
+                    ↺ Start Over
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let allFollowers = new Set();
+        let allFollowing = [];
+        let allPending = new Set();
+        let filterDate = null; // Stores the user's selected date limit
+
+        // Custom Notification UI
+        function showNotification(message, isError = true) {
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-xl shadow-lg text-white font-bold transition-all duration-300 transform translate-x-full ${isError ? 'bg-red-500' : 'bg-gray-800'}`;
+            toast.innerText = message;
+            document.getElementById('toast-container').appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => toast.classList.remove('translate-x-full'), 10);
+            
+            // Remove after 4 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Screen Navigation
+        function goToStep(step) {
+            document.querySelectorAll('.step-card').forEach(el => el.classList.add('hidden-step'));
+            document.getElementById(`step-${step}`).classList.remove('hidden-step');
+            if(step === 4) compareAndDisplay();
+        }
+
+        // The Ultimate Dual-Engine Parser
+        function extractAccountsFromHTML(htmlString) {
+            const accountsMap = new Map();
+            const invalid = new Set(['instagram', 'p', 'reel', 'reels', 'tv', 'stories', 'explore', 'about', 'help', 'terms', 'privacy', 'download', 'legal', 'language', 'emails', 'accounts', 'direct', 'security', 'session', 'com']);
+
+            // Method 1: DOM Traversing (Captures Dates perfectly)
+            try {
+                const doc = new DOMParser().parseFromString(htmlString, 'text/html');
+                const links = doc.querySelectorAll('a');
+                
+                links.forEach(link => {
+                    let username = '';
+                    const href = link.getAttribute('href') || '';
+                    
+                    if (href.includes('instagram.com')) {
+                        const match = href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]+)/);
+                        if (match) username = match[1];
+                    }
+                    if (!username) username = link.textContent.trim();
+                    
+                    // Core fix: standardizes every possible variation of the username
+                    username = username.toLowerCase().replace(/[^a-z0-9._]/g, '');
+                    
+                    if (username && !invalid.has(username) && username.length > 1 && username.length <= 30) {
+                        let date = 'Unknown Date';
+                        if (link.parentElement && link.parentElement.nextElementSibling) {
+                            let possibleDate = link.parentElement.nextElementSibling.textContent.trim();
+                            if(possibleDate.length > 5 && possibleDate.length < 30) date = possibleDate;
+                        }
+                        if (!accountsMap.has(username)) accountsMap.set(username, date);
+                    }
+                });
+            } catch (e) { console.error("DOM Parsing skipped."); }
+
+            // Method 2: Raw Text Regex (Infallible backup incase the HTML DOM is broken)
+            const regex = /instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]+)/g;
+            let match;
+            while ((match = regex.exec(htmlString)) !== null) {
+                let username = match[1].toLowerCase().replace(/[^a-z0-9._]/g, '');
+                if (username && !invalid.has(username) && username.length > 1 && username.length <= 30) {
+                    if (!accountsMap.has(username)) {
+                        accountsMap.set(username, 'Unknown Date');
+                    }
+                }
+            }
+
+            return Array.from(accountsMap, ([username, date]) => ({ username, date }));
+        }
+
+        // File Processing & UI Updates
+        async function handleFileUpload(event, type) {
+            const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+
+            const listEl = document.getElementById(`${type}-files-list`);
+            const totalBox = document.getElementById(`${type}-total-box`);
+            const totalEl = document.getElementById(`${type}-total`);
+            const nextBtn = document.getElementById(`btn-next-${type}`);
+            
+            for (let file of files) {
+                // Safeguard against uploading the wrong files
+                if (type === 'follower' && !file.name.toLowerCase().includes('follower')) {
+                    showNotification(`⚠️ Skipped "${file.name}" because it doesn't look like a followers file.`, true);
+                    continue;
+                }
+                if (type === 'following' && !file.name.toLowerCase().includes('following')) {
+                    showNotification(`⚠️ Skipped "${file.name}" because it doesn't look like a following file.`, true);
+                    continue;
+                }
+
+                const text = await file.text();
+                const accounts = extractAccountsFromHTML(text);
+                
+                let addedThisFile = 0;
+                accounts.forEach(acc => {
+                    if (type === 'follower') {
+                        if (!allFollowers.has(acc.username)) {
+                            allFollowers.add(acc.username);
+                            addedThisFile++;
+                        }
+                    } else if (type === 'following') {
+                        allFollowing.push(acc);
+                        addedThisFile++;
+                    } else if (type === 'pending') {
+                        if(!allPending.has(acc.username)) {
+                            allPending.add(acc.username);
+                            addedThisFile++;
+                        }
+                    }
+                });
+
+                // Add to visual list
+                if (addedThisFile > 0) {
+                    const item = document.createElement('div');
+                    item.className = 'flex justify-between items-center bg-white p-3 rounded-lg border border-gray-200 shadow-sm';
+                    item.innerHTML = `<span class="text-sm font-medium text-gray-700 truncate mr-2">📄 ${file.name}</span> <span class="text-xs font-black bg-green-100 text-green-700 px-2 py-1 rounded">+${addedThisFile}</span>`;
+                    listEl.appendChild(item);
+                    showNotification(`Added ${addedThisFile} accounts from ${file.name}`, false);
+                } else {
+                    showNotification(`No new valid accounts found in ${file.name}.`, true);
+                }
+            }
+
+            // Update global totals
+            if (type === 'follower' && allFollowers.size > 0) {
+                totalBox.classList.remove('hidden');
+                totalEl.innerText = `${allFollowers.size} Total Followers Loaded`;
+                nextBtn.classList.remove('hidden');
+            } else if (type === 'following' && allFollowing.length > 0) {
+                totalBox.classList.remove('hidden');
+                totalEl.innerText = `${allFollowing.length} Total Following Loaded`;
+                nextBtn.classList.remove('hidden');
+            }
+            
+            event.target.value = ''; // Reset input to allow re-uploading the same file if needed
+        }
+
+        // --- NEW FILTER FUNCTIONS ---
+        function applyDateFilter() {
+            const dateVal = document.getElementById('filter-date').value;
+            if (dateVal) {
+                // Creates a JavaScript date object from the user's input
+                filterDate = new Date(dateVal);
+                compareAndDisplay();
+                showNotification(`Filter active: Only showing accounts followed after ${dateVal}`, false);
+            } else {
+                showNotification('Please pick a date first to apply the filter.', true);
+            }
+        }
+
+        function clearDateFilter() {
+            document.getElementById('filter-date').value = '';
+            filterDate = null;
+            compareAndDisplay();
+            showNotification('Filter cleared. Showing all unfollowers.', false);
+        }
+
+        // Compare Logic
+        function compareAndDisplay() {
+            const listContainer = document.getElementById('unfollower-list');
+            const pendingContainer = document.getElementById('pending-list');
+            const pendingSection = document.getElementById('pending-section');
+
+            const nonFollowBackers = [];
+            const uniqueFollowing = new Set();
+            
+            allFollowing.forEach(user => {
+                // Parse the timestamp of when they were followed
+                let userDate = new Date(user.date);
+                let isAfterFilter = true;
+
+                // Check if they pass the user's date filter
+                if (filterDate && !isNaN(userDate.getTime())) {
+                    isAfterFilter = userDate >= filterDate;
+                }
+
+                // If they pass the date check AND aren't following back AND aren't pending
+                if (isAfterFilter && !allFollowers.has(user.username) && !allPending.has(user.username) && !uniqueFollowing.has(user.username)) {
+                    nonFollowBackers.push(user);
+                    uniqueFollowing.add(user.username);
+                }
+            });
+
+            // Update Stats UI
+            document.getElementById('stat-followers').innerText = allFollowers.size;
+            // When filtering, the "Following" stat stays the same so they know their total data is intact
+            document.getElementById('stat-following').innerText = new Set(allFollowing.map(u => u.username)).size; 
+            document.getElementById('stat-pending').innerText = allPending.size;
+            document.getElementById('stat-unfollowers').innerText = nonFollowBackers.length;
+
+            // Render Unfollowers
+            listContainer.innerHTML = '';
+            if (nonFollowBackers.length === 0) {
+                listContainer.innerHTML = '<div class="col-span-full py-8 text-center text-gray-600 font-bold bg-white rounded-xl shadow-sm border border-gray-100">Amazing! Based on your criteria, everyone follows you back. 🎉</div>';
+            } else {
+                nonFollowBackers.forEach(user => {
+                    listContainer.appendChild(createProfileCard(user, "Unfollow", "from-red-500 to-pink-500"));
+                });
+            }
+
+            // Render Pending (If any)
+            if (allPending.size > 0) {
+                pendingSection.classList.remove('hidden');
+                pendingContainer.innerHTML = '';
+                Array.from(allPending).forEach(username => {
+                    pendingContainer.appendChild(createProfileCard({username: username, date: 'Pending'}, "Cancel", "from-orange-500 to-red-400"));
+                });
+            }
+        }
+
+        function createProfileCard(user, buttonText, buttonColor) {
+            const card = document.createElement('div');
+            card.className = "bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between hover:shadow-md transition-all";
+            card.innerHTML = `
+                <div class="flex flex-col flex-1 min-w-0 mr-3">
+                    <span class="font-bold text-gray-900 text-sm md:text-base truncate">@${user.username}</span>
+                    <span class="text-[10px] md:text-xs text-gray-500 font-medium truncate mt-0.5">${user.date}</span>
+                </div>
+                <a href="https://www.instagram.com/${user.username}" 
+                   target="_blank" 
+                   rel="noopener noreferrer"
+                   class="flex-shrink-0 bg-gradient-to-r ${buttonColor} text-white px-4 py-2 md:py-2.5 rounded-xl text-xs font-bold hover:scale-105 active:scale-95 transition-transform shadow-md text-center">
+                   ${buttonText}
+                </a>
+            `;
+            return card;
+        }
+    </script>
+</body>
+</html>
